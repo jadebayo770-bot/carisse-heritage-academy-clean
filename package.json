@@ -1,0 +1,56 @@
+{
+  "name": "carisse-heritage-academy",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Carisse Heritage Academy \u2014 school website and School Management System (React + Vite frontend, Node.js/Express API, PostgreSQL + Prisma).",
+  "type": "module",
+  "prisma": {
+    "schema": "server/prisma/schema.prisma",
+    "seed": "node --env-file-if-exists=.env server/prisma/seed.js"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,green \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:client": "vite",
+    "dev:server": "node --watch --env-file-if-exists=.env server/src/index.js",
+    "build": "prisma generate && vite build",
+    "preview": "vite preview",
+    "start": "node --env-file-if-exists=.env server/src/index.js",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "node --env-file-if-exists=.env server/prisma/seed.js",
+    "db:reset": "prisma migrate reset --force",
+    "backup": "bash scripts/backup-db.sh",
+    "test:prepare": "node --env-file-if-exists=.env.test server/tests/setup-test-db.js",
+    "test:api": "node --env-file-if-exists=.env.test --test --test-concurrency=1 --test-timeout=60000 server/tests/api.test.js",
+    "test": "node --env-file-if-exists=.env.test server/tests/setup-test-db.js && node --env-file-if-exists=.env.test --test --test-concurrency=1 --test-timeout=60000 server/tests/api.test.js"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^17.2.3",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "lucide-react": "^1.94.0",
+    "multer": "^2.5.0",
+    "nodemailer": "^11.1.0",
+    "pino": "^10.3.1",
+    "pino-http": "^11.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
+    "prisma": "^6.19.3",
+    "supertest": "^7.3.2",
+    "vite": "^8.4.5"
+  },
+  "engines": {
+    "node": ">=22.9"
+  }
+}

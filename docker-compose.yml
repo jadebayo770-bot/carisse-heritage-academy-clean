@@ -1,0 +1,60 @@
+# ---------------------------------------------------------------------------
+# One-command deployment: PostgreSQL 17 + the School Management System.
+#
+#   1. Copy .env.example to .env and set the values (at minimum POSTGRES_PASSWORD,
+#      SEED_ADMIN_PASSWORD and APP_URL).
+#   2. docker compose up -d --build
+#   3. Open http://localhost:8080 (or the host behind your HTTPS proxy).
+#
+# On start the app container applies migrations, runs the idempotent seed
+# (roles, permissions, grading system, administrator) and starts the server.
+# ---------------------------------------------------------------------------
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cais}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-in-production}
+      POSTGRES_DB: ${POSTGRES_DB:-cais}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cais} -d ${POSTGRES_DB:-cais}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-cais}:${POSTGRES_PASSWORD:-change-me-in-production}@db:5432/${POSTGRES_DB:-cais}?schema=public
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      # Set to true only when the site is served over HTTPS.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@school.test}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:?Set SEED_ADMIN_PASSWORD in .env before starting}
+      SEED_ADMIN_FIRST_NAME: ${SEED_ADMIN_FIRST_NAME:-School}
+      SEED_ADMIN_LAST_NAME: ${SEED_ADMIN_LAST_NAME:-Administrator}
+      SEED_DEMO_DATA: "false"
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-School Portal <no-reply@example.com>}
+    ports:
+      - "${APP_PORT:-8080}:4000"
+    command: ["sh", "-c", "npx prisma migrate deploy && node server/prisma/seed.js && exec node server/src/index.js"]
+
+volumes:
+  db_data:
